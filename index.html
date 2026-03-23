@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>どうぶつしょうぎ つめしょうぎ</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  background: linear-gradient(160deg, #b8e0f0 0%, #c8ebb8 100%);
+  min-height: 100vh;
+  font-family: 'Hiragino Maru Gothic ProN', 'BIZ UDPGothic', 'Rounded MPLUS 1c', sans-serif;
+  display: flex;
+  justify-content: center;
+  padding: 10px 6px 30px;
+}
+
+#app {
+  width: 100%;
+  max-width: 400px;
+}
+
+/* ── TITLE ── */
+.title {
+  text-align: center;
+  font-size: 20px;
+  font-weight: bold;
+  color: #4830a0;
+  text-shadow: 0 1px 0 rgba(255,255,255,.7);
+  padding: 6px 0 2px;
+  letter-spacing: 1px;
+}
+.subtitle {
+  text-align: center;
+  font-size: 13px;
+  color: #7060c0;
+  margin-bottom: 8px;
+}
+
+/* ── TABS ── */
+.tabs {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+.tab-btn {
+  padding: 7px 22px;
+  border-radius: 22px;
+  border: 2.5px solid #9070d0;
+  background: rgba(255,255,255,.8);
+  color: #6050b0;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all .15s;
+}
+.tab-btn.active {
+  background: #9070d0;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(144,112,208,.4);
+}
+
+/* ── PUZZLE NAV ── */
+.puz-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 6px;
+}
+.nav-btn {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: 2px solid #9070d0;
+  background: rgba(255,255,255,.8);
+  color: #6050b0;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .1s;
+}
+.nav-btn:hover { background: #9070d0; color: #fff; }
+.nav-btn:disabled { opacity: .3; cursor: default; }
+#puz-title {
+  font-size: 16px;
+  font-weight: bold;
+  color: #4830a0;
+  min-width: 90px;
+  text-align: center;
+}
+
+/* ── MESSAGE ── */
+#msg {
+  text-align: center;
+  font-size: 14px;
+  font-weight: bold;
+  color: #5040a0;
+  min-height: 32px;
+  padding: 4px 8px;
+  background: rgba(255,255,255,.55);
+  border-radius: 12px;
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+#msg.hint { color: #1a8050; }
+#msg.error { color: #c03030; }
+#msg.ai-turn { color: #a04000; }
+
+/* ── HAND AREAS ── */
+.hand-area {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  background: rgba(255,255,255,.4);
+  border-radius: 10px;
+  min-height: 58px;
+  margin: 4px 0;
+}
+.hand-label {
+  font-size: 11px;
+  color: #8070b0;
+  text-align: center;
+  min-width: 38px;
+  line-height: 1.3;
+}
+.hand-pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  flex: 1;
+}
+.hand-empty {
+  font-size: 12px;
+  color: #b0a8d0;
+}
+
+/* ── BOARD ── */
+.board-wrap {
+  background: rgba(255,255,255,.35);
+  border-radius: 14px;
+  padding: 8px;
+  margin: 4px 0;
+}
+#board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+/* ── CELL ── */
+.cell {
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: rgba(255,255,255,.55);
+  border: 2.5px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: border-color .12s, background .12s;
+  min-height: 78px;
+}
+.cell:hover { background: rgba(255,255,255,.75); }
+.cell.valid-dest {
+  background: rgba(255,200,80,.35);
+  border-color: #ffaa00;
+}
+.cell.valid-dest:hover { background: rgba(255,200,80,.55); }
+.cell.selected { border-color: #ff6600; background: rgba(255,130,30,.18); }
+
+/* ── PIECE CARD ── */
+.piece-card {
+  width: 88%;
+  height: 88%;
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  border: 2px solid rgba(255,255,255,.9);
+  box-shadow: 0 1px 4px rgba(0,0,0,.12);
+  user-select: none;
+  overflow: hidden;
+}
+.piece-card.p1 { background: #c4aef0; }
+.piece-card.p2 { background: #f4a8b0; }
+.piece-card.hand-card {
+  width: 46px; height: 46px;
+  cursor: pointer;
+  border-radius: 9px;
+  flex-shrink: 0;
+}
+.piece-card.hand-card:hover { opacity: .85; transform: scale(1.05); }
+.piece-card.hand-card.selected { border-color: #ff6600; box-shadow: 0 0 0 2px #ff6600; }
+
+.piece-emoji {
+  font-size: 30px;
+  line-height: 1;
+  display: block;
+  pointer-events: none;
+}
+.piece-card.hand-card .piece-emoji { font-size: 24px; }
+
+.piece-name {
+  font-size: 10px;
+  color: rgba(0,0,0,.55);
+  font-weight: bold;
+  margin-top: 1px;
+  pointer-events: none;
+}
+.piece-card.hand-card .piece-name { font-size: 9px; }
+
+/* ── MOVEMENT DOTS ── */
+.dots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.dot {
+  position: absolute;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: #e82020;
+}
+.dot.TL { top: 4px; left: 4px; }
+.dot.T  { top: 4px; left: 50%; transform: translateX(-50%); }
+.dot.TR { top: 4px; right: 4px; }
+.dot.L  { top: 50%; left: 4px; transform: translateY(-50%); }
+.dot.R  { top: 50%; right: 4px; transform: translateY(-50%); }
+.dot.BL { bottom: 4px; left: 4px; }
+.dot.B  { bottom: 4px; left: 50%; transform: translateX(-50%); }
+.dot.BR { bottom: 4px; right: 4px; }
+
+/* ── CONTROLS ── */
+.controls {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin: 8px 0 4px;
+}
+.ctrl-btn {
+  padding: 9px 20px;
+  border-radius: 22px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  border: 2.5px solid;
+  transition: all .1s;
+}
+.ctrl-btn:active { transform: scale(.97); }
+.hint-btn { border-color: #e09000; background: #fff8e0; color: #a06000; }
+.hint-btn:hover { background: #fff0b0; }
+.reset-btn { border-color: #7090c0; background: #e8f0ff; color: #4060a0; }
+.reset-btn:hover { background: #d0e0ff; }
+
+/* ── WIN OVERLAY ── */
+#win-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.55);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+#win-overlay.show { display: flex; }
+.win-box {
+  background: white;
+  border-radius: 24px;
+  padding: 30px 36px;
+  text-align: center;
+  max-width: 300px;
+  width: 85vw;
+  box-shadow: 0 8px 30px rgba(0,0,0,.25);
+  animation: popIn .3s ease;
+}
+@keyframes popIn {
+  from { transform: scale(.7); opacity: 0; }
+  to   { transform: scale(1);  opacity: 1; }
+}
+.win-star { font-size: 60px; display: block; margin-bottom: 10px; }
+.win-text { font-size: 26px; font-weight: bold; color: #e06000; margin-bottom: 6px; }
+.win-sub  { font-size: 14px; color: #888; margin-bottom: 18px; }
+.win-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.win-next {
+  padding: 10px 24px;
+  background: #ff8800;
+  color: white;
+  border: none;
+  border-radius: 20px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.win-back {
+  padding: 10px 20px;
+  background: #eee;
+  color: #555;
+  border: none;
+  border-radius: 20px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* ── AI THINKING ── */
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+.thinking { animation: pulse .8s infinite; }
+
+/* ── CAPTURE FLASH ── */
+@keyframes capFlash {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(1.25); }
+  60%  { transform: scale(.9); }
+  100% { transform: scale(1); }
+}
+.cap-flash { animation: capFlash .4s ease; }
+
+/* ── STEP INDICATOR ── */
+.step-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 4px 0 2px;
+}
+.step-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: #d0c0e8;
+  border: 2px solid #9070d0;
+  transition: background .2s;
+}
+.step-dot.filled { background: #9070d0; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <h1 class="title">🐾 どうぶつしょうぎ</h1>
+  <p class="subtitle">つめしょうぎ</p>
+
+  <div class="tabs">
+    <button id="tab1" class="tab-btn active" onclick="setLevel(1)">⭐ 1手</button>
+    <button id="tab2" class="tab-btn" onclick="setLevel(2)">⭐⭐ 2手</button>
+  </div>
+
+  <div class="puz-nav">
+    <button class="nav-btn" id="btn-prev" onclick="prevPuz()">◀</button>
+    <span id="puz-title">もんだい①</span>
+    <button class="nav-btn" id="btn-next" onclick="nextPuz()">▶</button>
+  </div>
+
+  <div id="msg">こまをえらんでうごかそう！</div>
+
+  <!-- Enemy hand (top) -->
+  <div class="hand-area" id="e-hand">
+    <div class="hand-label">あいての<br>もちごま</div>
+    <div class="hand-pieces" id="e-pieces"></div>
+  </div>
+
+  <!-- Board -->
+  <div class="board-wrap">
+    <div id="board"></div>
+  </div>
+
+  <!-- Player hand (bottom) -->
+  <div class="hand-area" id="p-hand">
+    <div class="hand-label">じぶんの<br>もちごま</div>
+    <div class="hand-pieces" id="p-pieces"></div>
+  </div>
+
+  <!-- Step indicator (for 2手) -->
+  <div class="step-dots" id="step-dots" style="display:none;">
+    <div class="step-dot" id="sd0"></div>
+    <div class="step-dot" id="sd1"></div>
+    <div class="step-dot" id="sd2"></div>
+  </div>
+
+  <div class="controls">
+    <button class="ctrl-btn hint-btn" onclick="showHint()">💡 ヒント</button>
+    <button class="ctrl-btn reset-btn" onclick="resetPuz()">🔄 リセット</button>
+  </div>
+
+  <!-- Win overlay -->
+  <div id="win-overlay">
+    <div class="win-box">
+      <span class="win-star">🎉</span>
+      <div class="win-text">せいかい！</div>
+      <div class="win-sub" id="win-sub">すごい！</div>
+      <div class="win-btns">
+        <button class="win-next" onclick="nextFromWin()">つぎのもんだい ▶</button>
+        <button class="win-back" onclick="closeWin()">もどる</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ================================================================
+   どうぶつしょうぎ つめしょうぎ
+   Board: [row][col], row0=top(enemy home), row3=bottom(player home)
+   col: 0=A, 1=B, 2=C
+   Player 1 = human (bottom, moves up = row--)
+   Player 2 = enemy  (top,   moves down = row++)
+================================================================ */
+
+// ── PIECE INFO ──────────────────────────────────────────────────
+const EMOJI = { lion:'🦁', giraffe:'🦒', elephant:'🐘', chick:'🐣', hen:'🐓' };
+const NAMES = { lion:'ライオン', giraffe:'キリン', elephant:'ゾウ', chick:'ヒヨコ', hen:'にわとり' };
+
+// Dot positions: TL=0,T=1,TR=2,L=3,R=5,BL=6,B=7,BR=8 (skip center=4)
+const DOTS_DEF = {
+  lion:     ['TL','T','TR','L','R','BL','B','BR'],
+  giraffe:  ['T','L','R','B'],
+  elephant: ['TL','TR','BL','BR'],
+  chick_p1: ['T'],
+  chick_p2: ['B'],
+  hen_p1:   ['TL','T','TR','L','R','B'],
+  hen_p2:   ['T','L','R','BL','B','BR'],
+};
+
+// Movement directions [drow, dcol] for each piece
+function getPieceDirs(piece) {
+  const t = piece.t, p = piece.p;
+  if (t === 'lion')     return [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+  if (t === 'giraffe')  return [[-1,0],[0,-1],[0,1],[1,0]];
+  if (t === 'elephant') return [[-1,-1],[-1,1],[1,-1],[1,1]];
+  if (t === 'chick')    return p===1 ? [[-1,0]] : [[1,0]];
+  if (t === 'hen')      return p===1
+    ? [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,0]]
+    : [[1,-1],[1,0],[1,1],[0,-1],[0,1],[-1,0]];
+  return [];
+}
+
+function getValidMoves(board, r, c) {
+  const piece = board[r][c];
+  if (!piece) return [];
+  return getPieceDirs(piece)
+    .map(([dr,dc]) => [r+dr, c+dc])
+    .filter(([nr,nc]) =>
+      nr>=0 && nr<4 && nc>=0 && nc<3 &&
+      (!board[nr][nc] || board[nr][nc].p !== piece.p)
+    );
+}
+
+function getDropSquares(board) {
+  const sq = [];
+  for (let r=0; r<4; r++) for (let c=0; c<3; c++)
+    if (!board[r][c]) sq.push([r,c]);
+  return sq;
+}
+
+// ── PUZZLE DATA ──────────────────────────────────────────────────
+// Shorthand: pc(t,p) = {t, p}
+const pc = (t,p) => ({t,p});
+const nil = null;
+
+const PUZZLES = {
+  1: [
+    // ────── 1手① ──────
+    {
+      title: 'もんだい①',
+      board: [
+        [nil,     pc('lion',2), nil],
+        [nil,     pc('giraffe',1), nil],
+        [nil,     nil,         nil],
+        [nil,     pc('lion',1),nil],
+      ],
+      hands: {1:[], 2:[]},
+      hints: [
+        'どのこまをうごかすといいかな？こまをタップしよう！',
+        'まんなかのキリンをタップしてみよう！',
+        '✅ キリンを まえ にすすめれば あいてのライオンをとれるよ！',
+      ],
+      hintPiece: [1,1],
+      aiResponds: false,
+    },
+    // ────── 1手② ──────
+    {
+      title: 'もんだい②',
+      board: [
+        [pc('lion',2), nil,          nil],
+        [nil,          pc('elephant',1), nil],
+        [nil,          nil,          nil],
+        [nil,          nil,          pc('lion',1)],
+      ],
+      hands: {1:[], 2:[]},
+      hints: [
+        'どのこまをうごかすといいかな？',
+        'まんなかのゾウをタップしてみよう！ゾウはななめにすすむよ！',
+        '✅ ゾウを ひだりまえ（ななめ）にすすめれば ライオンをとれるよ！',
+      ],
+      hintPiece: [1,1],
+      aiResponds: false,
+    },
+    // ────── 1手③ ──────
+    {
+      title: 'もんだい③',
+      board: [
+        [nil,          pc('lion',2),  nil],
+        [nil,          nil,           pc('elephant',1)],
+        [nil,          nil,           nil],
+        [nil,          pc('lion',1),  nil],
+      ],
+      hands: {1:[], 2:[]},
+      hints: [
+        'みぎがわにいるこまをさがそう！',
+        'みぎがわのゾウをタップしてみよう！',
+        '✅ ゾウを ひだりまえ（ななめ）にすすめれば ライオンをとれるよ！',
+      ],
+      hintPiece: [1,2],
+      aiResponds: false,
+    },
+    // ────── 1手④ ──────
+    {
+      title: 'もんだい④',
+      board: [
+        [pc('giraffe',1), pc('lion',2), nil],
+        [nil,             nil,          nil],
+        [nil,             nil,          nil],
+        [nil,             pc('lion',1), nil],
+      ],
+      hands: {1:[], 2:[]},
+      hints: [
+        'いちばんうえのこまをみよう！',
+        'ひだりうえのキリンをタップしよう！',
+        '✅ キリンを みぎ にすすめれば すぐよこのライオンをとれるよ！',
+      ],
+      hintPiece: [0,0],
+      aiResponds: false,
+    },
+    // ────── 1手⑤ ──────
+    {
+      title: 'もんだい⑤',
+      board: [
+        [nil,         pc('lion',2),  nil],
+        [pc('hen',1), nil,           nil],
+        [nil,         nil,           nil],
+        [nil,         pc('lion',1),  nil],
+      ],
+      hands: {1:[], 2:[]},
+      hints: [
+        'ニワトリはどこにすすめる？赤いてんをみてね！',
+        'ひだりがわのニワトリをタップしよう！',
+        '✅ ニワトリを みぎまえ（ななめ）にすすめれば ライオンをとれるよ！',
+      ],
+      hintPiece: [1,0],
+      aiResponds: false,
+    },
+    // ────── 1手⑥ ──────
+    {
+      title: 'もんだい⑥',
+      board: [
+        [nil,          nil,           nil],
+        [nil,          pc('lion',2),  nil],
+        [pc('lion',1), nil,           nil],
+        [nil,          nil,           nil],
+      ],
+      hands: {1:[], 2:[]},
+      hints: [
+        'じぶんのライオンはどこにもいける！',
+        'ひだりがわのライオンをタップしよう！',
+        '✅ ライオンを みぎまえ（ななめ）にすすめれば あいてのライオンをとれるよ！',
+      ],
+      hintPiece: [2,0],
+      aiResponds: false,
+    },
+    // ────── 1手⑦ ──────
+    {
+      title: 'もんだい⑦',
+      board: [
+        [pc('elephant',2), pc('lion',2),  pc('elephant',2)],
+        [nil,              nil,           nil],
+        [nil,              nil,           pc('chick',1)],
+        [nil,              pc('lion',1),  nil],
+      ],
+      hands: {1:[], 2:[]},
+      hints: [
+        'ヒヨコはどこにすすめる？',
+        'みぎのヒヨコをタップしよう！',
+        '✅ ヒヨコを まえ にすすめれば ライオンをとれるよ！ヒヨコはまっすぐしかすすめないよ！',
+      ],
+      hintPiece: [2,2],
+      aiResponds: false,
+    },
+    // ────── 1手⑧ ──────
+    {
+      title: 'もんだい⑧',
+      board: [
+        [nil,          pc('lion',2),  pc('giraffe',2)],
+        [pc('elephant',1), nil,       nil],
+        [nil,          nil,           nil],
+        [nil,          nil,           pc('lion',1)],
+      ],
+      hands: {1:[], 2:[]},
+      hints: [
+        'ひだりにいるこまをさがそう！',
+        'ひだりがわのゾウをタップしよう！',
+        '✅ ゾウを みぎまえ（ななめ）にすすめれば まんなかのライオンをとれるよ！',
+      ],
+      hintPiece: [1,0],
+      aiResponds: false,
+    },
+    // ────── 1手⑨ ──────
+    {
+      title: 'もんだい⑨',
+      board: [
+        [pc('elephant',2), nil,          pc('lion',2)],
+        [nil,              nil,          pc('giraffe',1)],
+        [nil,              nil,          nil],
+        [nil,              pc('lion',1), nil],
+      ],
+      hands: {1:[], 2:[]},
+      hints: [
+        'みぎがわにいるこまをさがそう！',
+        'みぎのキリンをタップしよう！キリンはじゅうじにすすむよ！',
+        '✅ キリンを まえ にすすめれば みぎうえのライオンをとれるよ！',
+      ],
+      hintPiece: [1,2],
+      aiResponds: false,
+    },
+    // ────── 1手⑩ ──────
+    {
+      title: 'もんだい⑩',
+      board: [
+        [pc('lion',2),  nil,           pc('giraffe',2)],
+        [nil,           pc('hen',1),   nil],
+        [nil,           nil,           nil],
+        [nil,           pc('lion',1),  nil],
+      ],
+      hands: {1:[], 2:[]},
+      hints: [
+        'ニワトリはどんなほうこうにすすめる？赤いてんをかぞえてね！',
+        'まんなかのニワトリをタップしよう！',
+        '✅ ニワトリを ひだりまえ（ななめ）にすすめれば ライオンをとれるよ！',
+      ],
+      hintPiece: [1,1],
+      aiResponds: false,
+    },
+    // ────── 1手⑪ ──────
+    {
+      title: 'もんだい⑪',
+      board: [
+        [nil,           pc('giraffe',2), nil],
+        [nil,           nil,            pc('lion',2)],
+        [nil,           pc('elephant',1), nil],
+        [pc('lion',1),  nil,            nil],
+      ],
+      hands: {1:[], 2:[]},
+      hints: [
+        'ゾウはどこにすすめる？',
+        'まんなかのゾウをタップしよう！',
+        '✅ ゾウを みぎまえ（ななめ）にすすめれば みぎのライオンをとれるよ！',
+      ],
+      hintPiece: [2,1],
+      aiResponds: false,
+    },
+    // ────── 1手⑫ ──────
+    {
+      title: 'もんだい⑫',
+      board: [
+        [nil,           pc('giraffe',2), nil],
+        [nil,           nil,            nil],
+        [pc('lion',2),  nil,            nil],
+        [pc('chick',1), nil,            pc('lion',1)],
+      ],
+      hands: {1:[], 2:[]},
+      hints: [
+        'ヒヨコはまっすぐまえにすすむよ！',
+        'ひだりしたのヒヨコをタップしよう！',
+        '✅ ヒヨコを まえ にすすめれば すぐうえのライオンをとれるよ！',
+      ],
+      hintPiece: [3,0],
+      aiResponds: false,
+    },
+  ],
+  2: [
+    // ────── 2手① ──────
+    {
+      title: 'もんだい①',
+      board: [
+        [pc('elephant',2), pc('lion',2),     pc('elephant',2)],
+        [nil,              nil,              nil],
+        [pc('elephant',1), pc('giraffe',1),  nil],
+        [nil,              pc('lion',1),     nil],
+      ],
+      hands: {1:[], 2:[]},
+      hints: [
+        '2てでかてるよ！まずどのこまをうごかそう？',
+        'まんなかのキリンをうごかしてチェックしよう！',
+        '✅ キリンを まえ にすすめよう！あいてがにげても よこ でつかまえよう！',
+      ],
+      hintPiece: [2,1],
+      aiResponds: true,
+    },
+    // ────── 2手② ──────
+    {
+      title: 'もんだい②',
+      board: [
+        [pc('lion',2), nil,              nil],
+        [nil,          nil,              pc('elephant',1)],
+        [nil,          pc('lion',1),     nil],
+        [nil,          nil,              nil],
+      ],
+      hands: {1:[{t:'giraffe'}], 2:[]},
+      hints: [
+        'もちごまのキリンをつかおう！したのてもちエリアをタップしよう！',
+        'キリンをえらんで、ひだりがわのれつにおいてみよう！',
+        '✅ キリンを ライオンのすぐした においてチェック！あいてがどこにいっても つかまえよう！',
+      ],
+      hintPiece: null,
+      aiResponds: true,
+    },
+    // ────── 2手③ ──────
+    {
+      title: 'もんだい③',
+      board: [
+        [pc('elephant',2), pc('lion',2),  pc('giraffe',2)],
+        [nil,              nil,           nil],
+        [pc('elephant',1), pc('giraffe',1), nil],
+        [nil,              pc('lion',1),  nil],
+      ],
+      hands: {1:[], 2:[]},
+      hints: [
+        '2てでかてるよ！じぶんのキリンをうごかそう！',
+        'したにいるキリンをタップしよう！',
+        '✅ キリンを まえ にすすめてチェック！あいてがどこにいっても キリンorゾウでとれるよ！',
+      ],
+      hintPiece: [2,1],
+      aiResponds: true,
+    },
+    // ────── 2手④ ──────
+    {
+      title: 'もんだい④',
+      board: [
+        [nil,           pc('lion',2),  nil],
+        [pc('elephant',2), nil,        nil],
+        [pc('elephant',1), pc('hen',1), nil],
+        [nil,           pc('lion',1),  nil],
+      ],
+      hands: {1:[], 2:[]},
+      hints: [
+        'ニワトリをうごかしてチェックしよう！',
+        'まんなかのニワトリをタップしよう！',
+        '✅ ニワトリを まえ にすすめてチェック！あいてがどこにいっても ニワトリorゾウでとれるよ！',
+      ],
+      hintPiece: [2,1],
+      aiResponds: true,
+    },
+    // ────── 2手⑤ ──────
+    {
+      title: 'もんだい⑤',
+      board: [
+        [pc('chick',2),  pc('lion',2),  nil],
+        [nil,            nil,           pc('giraffe',1)],
+        [nil,            pc('lion',1),  nil],
+        [nil,            nil,           nil],
+      ],
+      hands: {1:[{t:'elephant'}], 2:[]},
+      hints: [
+        'もちごまのゾウをつかおう！したのてもちエリアをタップしよう！',
+        'ゾウをえらんで ひだりがわにおいてチェックしよう！',
+        '✅ ゾウを ひだりれつのうえからにだんめ においてチェック！あいてのどんなうごきにも かてるよ！',
+      ],
+      hintPiece: null,
+      aiResponds: true,
+    },
+    // ────── 2手⑥ ──────
+    {
+      title: 'もんだい⑥',
+      board: [
+        [nil,           pc('lion',2),   nil],
+        [nil,           pc('chick',2),  nil],
+        [nil,           pc('giraffe',1), nil],
+        [nil,           pc('lion',1),   nil],
+      ],
+      hands: {1:[{t:'elephant'}], 2:[]},
+      hints: [
+        'もちごまのゾウをどこにおく？',
+        'ゾウをライオンのナナメにおくといいよ！',
+        '✅ ゾウを ライオンのひだりまえ（またはみぎまえ）においてチェック！キリンとあわせてとろう！',
+      ],
+      hintPiece: null,
+      aiResponds: true,
+    },
+    // ────── 2手⑦ ──────
+    {
+      title: 'もんだい⑦',
+      board: [
+        [pc('elephant',2), pc('lion',2),  nil],
+        [nil,              nil,           nil],
+        [nil,              nil,           pc('elephant',1)],
+        [nil,              pc('lion',1),  nil],
+      ],
+      hands: {1:[{t:'giraffe'}], 2:[]},
+      hints: [
+        'もちごまのキリンか、ゾウをうごかそう！',
+        'ゾウをまずうごかしてみよう！',
+        '✅ ゾウを ひだりまえ にすすめてチェック！あいてがにげたら もちごまのキリンをつかおう！',
+      ],
+      hintPiece: [2,2],
+      aiResponds: true,
+    },
+    // ────── 2手⑧ ──────
+    {
+      title: 'もんだい⑧',
+      board: [
+        [pc('lion',2),    pc('elephant',2), pc('giraffe',2)],
+        [nil,             nil,              nil],
+        [pc('giraffe',1), pc('elephant',1), nil],
+        [nil,             nil,              pc('lion',1)],
+      ],
+      hands: {1:[], 2:[]},
+      hints: [
+        'あいてのライオンはひだりすみにいるよ！',
+        'ひだりのキリンをうごかしてチェックしよう！',
+        '✅ キリン（ひだり）を まえ にすすめてチェック！あいてがどこにいっても ゾウかキリンでとれるよ！',
+      ],
+      hintPiece: [2,0],
+      aiResponds: true,
+    },
+    // ────── 2手⑨ ──────
+    {
+      title: 'もんだい⑨',
+      board: [
+        [pc('giraffe',2), pc('elephant',2), pc('lion',2)],
+        [nil,             nil,              nil],
+        [nil,             pc('elephant',1), pc('giraffe',1)],
+        [pc('lion',1),    nil,              nil],
+      ],
+      hands: {1:[], 2:[]},
+      hints: [
+        'あいてのライオンはみぎすみにいるよ！',
+        'みぎのキリンをうごかしてチェックしよう！',
+        '✅ キリン（みぎ）を まえ にすすめてチェック！あいてがどこにいっても ゾウかキリンでとれるよ！',
+      ],
+      hintPiece: [2,2],
+      aiResponds: true,
+    },
+    // ────── 2手⑩ ──────
+    {
+      title: 'もんだい⑩',
+      board: [
+        [pc('elephant',2), pc('lion',2),   pc('elephant',2)],
+        [nil,              nil,            nil],
+        [nil,              nil,            pc('elephant',1)],
+        [nil,              pc('lion',1),   nil],
+      ],
+      hands: {1:[{t:'giraffe'}], 2:[]},
+      hints: [
+        'もちごまをつかおう！したのてもちエリアをタップしよう！',
+        'キリンをえらんで まんなか においてチェックしよう！',
+        '✅ キリンを まんなかのだん2 においてチェック！あいてがどこにいっても キリンかゾウでとれるよ！',
+      ],
+      hintPiece: null,
+      aiResponds: true,
+    },
+    // ────── 2手⑪ ──────
+    {
+      title: 'もんだい⑪',
+      board: [
+        [pc('elephant',2), pc('giraffe',2), pc('lion',2)],
+        [nil,              nil,             nil],
+        [nil,              pc('elephant',1), pc('hen',1)],
+        [pc('lion',1),     nil,             nil],
+      ],
+      hands: {1:[], 2:[]},
+      hints: [
+        'ニワトリをうごかしてチェックしよう！',
+        'みぎのニワトリをうごかしてみよう！',
+        '✅ ニワトリを まえ にすすめてチェック！あいてのどこへのにげみちも ゾウとニワトリでふさげるよ！',
+      ],
+      hintPiece: [2,2],
+      aiResponds: true,
+    },
+    // ────── 2手⑫ ──────
+    {
+      title: 'もんだい⑫',
+      board: [
+        [nil,          pc('giraffe',2), pc('lion',2)],
+        [nil,          nil,             nil],
+        [nil,          pc('elephant',1), nil],
+        [pc('lion',1), nil,             nil],
+      ],
+      hands: {1:[{t:'giraffe'}], 2:[]},
+      hints: [
+        'もちごまのキリンをうまくおこう！',
+        'キリンをえらんで、みぎのれつのうえから2だんめにおこう！',
+        '✅ キリンを みぎれつ2だんめ においてチェック！あいてがどこにいっても キリンかゾウでとれるよ！',
+      ],
+      hintPiece: null,
+      aiResponds: true,
+    },
+  ],
+};
+
+// ── GAME STATE ──────────────────────────────────────────────────
+let G = {
+  level: 1,
+  puzIdx: 0,
+  board: null,
+  hands: null,
+  selected: null,   // {type:'board',r,c} or {type:'hand',idx}
+  turn: 1,
+  hintStep: 0,
+  won: false,
+  moveStep: 0,      // for 2手: 0=before move1, 1=waiting AI, 2=after AI, done
+  hintHighlight: null, // [r,c] to highlight
+};
+
+// ── LOAD PUZZLE ──────────────────────────────────────────────────
+function loadPuzzle(level, idx) {
+  const puz = PUZZLES[level][idx];
+  G.level = level;
+  G.puzIdx = idx;
+  G.board = puz.board.map(row => row.map(c => c ? {...c} : null));
+  G.hands = {
+    1: puz.hands[1].map(p => ({...p})),
+    2: puz.hands[2].map(p => ({...p})),
+  };
+  G.selected = null;
+  G.turn = 1;
+  G.hintStep = 0;
+  G.won = false;
+  G.moveStep = 0;
+  G.hintHighlight = null;
+  render();
+  setMsg('こまをえらんでうごかそう！');
+  updateNav();
+
+  // Step dots (2手 mode)
+  const sd = document.getElementById('step-dots');
+  if (level === 2) {
+    sd.style.display = 'flex';
+    updateStepDots(0);
+  } else {
+    sd.style.display = 'none';
+  }
+}
+
+function updateStepDots(step) {
+  for (let i=0; i<3; i++) {
+    document.getElementById('sd'+i).className = 'step-dot' + (i<step ? ' filled' : '');
+  }
+}
+
+// ── MOVE LOGIC ──────────────────────────────────────────────────
+function applyMove(fromR, fromC, toR, toC, isAI) {
+  const board = G.board;
+  const piece = board[fromR][fromC];
+  const target = board[toR][toC];
+
+  if (target) {
+    const capturedType = target.t === 'hen' ? 'chick' : target.t;
+    G.hands[piece.p].push({t: capturedType});
+    if (target.t === 'lion') {
+      // Lion captured → win for the mover's side
+      let newP = {...piece};
+      if (piece.t === 'chick') {
+        if (piece.p===1 && toR===0) newP.t='hen';
+        if (piece.p===2 && toR===3) newP.t='hen';
+      }
+      board[toR][toC] = newP;
+      board[fromR][fromC] = null;
+      render();
+      if (!isAI) {
+        showWin();
+      } else {
+        // AI captured player's lion (shouldn't happen in well-designed puzzles)
+        setMsg('ライオンがつかまった！🔄リセットしてね！', 'error');
+      }
+      return true; // game over
+    }
+  }
+
+  let newP = {...piece};
+  if (piece.t === 'chick') {
+    if (piece.p===1 && toR===0) newP.t = 'hen';
+    if (piece.p===2 && toR===3) newP.t = 'hen';
+  }
+  board[toR][toC] = newP;
+  board[fromR][fromC] = null;
+  return false;
+}
+
+function applyDrop(handIdx, toR, toC) {
+  const piece = {...G.hands[1][handIdx], p:1};
+  G.board[toR][toC] = piece;
+  G.hands[1].splice(handIdx, 1);
+}
+
+// AI: finds enemy lion and moves it to its first valid square
+function doAiMove() {
+  let lr=-1, lc=-1;
+  for (let r=0; r<4; r++) for (let c=0; c<3; c++) {
+    if (G.board[r][c]?.t==='lion' && G.board[r][c]?.p===2) { lr=r; lc=c; }
+  }
+  if (lr<0) return; // lion already captured
+
+  const moves = getValidMoves(G.board, lr, lc);
+  if (!moves.length) {
+    setMsg('あいてのライオンはにげられない！ もういちどうごかしてとろう！', 'hint');
+    G.turn = 1;
+    render();
+    return;
+  }
+
+  const [tr,tc] = moves[0];
+  const gameOver = applyMove(lr, lc, tr, tc, true);
+  if (!gameOver) {
+    G.turn = 1;
+    G.moveStep = 2;
+    updateStepDots(2);
+    render();
+    setMsg('あいてがにげた！ライオンをつかまえよう！🏃');
+  }
+}
+
+// ── SELECTION & ACTION ──────────────────────────────────────────
+function handleCellClick(r, c) {
+  if (G.won || G.turn !== 1) return;
+
+  const piece = G.board[r][c];
+
+  // Hand piece selected → try to drop
+  if (G.selected?.type === 'hand') {
+    const drops = getDropSquares(G.board);
+    if (drops.some(([dr,dc]) => dr===r && dc===c)) {
+      applyDrop(G.selected.idx, r, c);
+      G.selected = null;
+      G.hintHighlight = null;
+      afterPlayerMove();
+      return;
+    }
+    // Click own board piece → switch
+    if (piece?.p === 1) { G.selected = {type:'board',r,c}; render(); return; }
+    G.selected = null; render(); return;
+  }
+
+  // Board piece selected → try to move
+  if (G.selected?.type === 'board') {
+    const {r:fr,c:fc} = G.selected;
+    const valid = getValidMoves(G.board, fr, fc);
+    if (valid.some(([vr,vc]) => vr===r && vc===c)) {
+      const gameOver = applyMove(fr, fc, r, c, false);
+      G.selected = null;
+      G.hintHighlight = null;
+      if (!gameOver) afterPlayerMove();
+      return;
+    }
+    // Click own piece → switch
+    if (piece?.p === 1) { G.selected = {type:'board',r,c}; render(); return; }
+    G.selected = null; render(); return;
+  }
+
+  // No selection → select player piece
+  if (piece?.p === 1) { G.selected = {type:'board',r,c}; render(); }
+}
+
+function handleHandClick(idx) {
+  if (G.won || G.turn !== 1) return;
+  if (G.selected?.type === 'hand' && G.selected.idx === idx) {
+    G.selected = null;
+  } else {
+    G.selected = {type:'hand', idx};
+  }
+  render();
+}
+
+function afterPlayerMove() {
+  const puz = PUZZLES[G.level][G.puzIdx];
+  if (puz.aiResponds && !G.won) {
+    G.turn = 2;
+    G.moveStep = 1;
+    updateStepDots(1);
+    render();
+    setMsg('あいてがかんがえている…', 'ai-turn');
+    // Delay AI response for UX
+    setTimeout(doAiMove, 800);
+  } else {
+    render();
+  }
+}
+
+// ── RENDER ──────────────────────────────────────────────────────
+function render() {
+  renderBoard();
+  renderHands();
+}
+
+function renderBoard() {
+  const boardEl = document.getElementById('board');
+  boardEl.innerHTML = '';
+
+  // Compute valid moves for current selection
+  let validSet = new Set();
+  if (G.selected?.type === 'board') {
+    const {r,c} = G.selected;
+    getValidMoves(G.board, r, c).forEach(([vr,vc]) => validSet.add(`${vr},${vc}`));
+  } else if (G.selected?.type === 'hand') {
+    getDropSquares(G.board).forEach(([vr,vc]) => validSet.add(`${vr},${vc}`));
+  }
+
+  for (let r=0; r<4; r++) {
+    for (let c=0; c<3; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+
+      const isSelSrc = G.selected?.type === 'board' && G.selected.r===r && G.selected.c===c;
+      if (isSelSrc) cell.classList.add('selected');
+      if (validSet.has(`${r},${c}`)) cell.classList.add('valid-dest');
+
+      // Hint highlight on source piece
+      if (G.hintHighlight && G.hintHighlight[0]===r && G.hintHighlight[1]===c) {
+        cell.style.outline = '3px solid #20c060';
+        cell.style.outlineOffset = '-2px';
+      }
+
+      const piece = G.board[r][c];
+      if (piece) cell.appendChild(makePieceCard(piece, false));
+      cell.addEventListener('click', () => handleCellClick(r, c));
+      boardEl.appendChild(cell);
+    }
+  }
+}
+
+function makePieceCard(piece, isHand) {
+  const card = document.createElement('div');
+  card.className = `piece-card p${piece.p}` + (isHand ? ' hand-card' : '');
+
+  const em = document.createElement('span');
+  em.className = 'piece-emoji';
+  em.textContent = EMOJI[piece.t];
+  card.appendChild(em);
+
+  const nm = document.createElement('span');
+  nm.className = 'piece-name';
+  nm.textContent = NAMES[piece.t];
+  card.appendChild(nm);
+
+  // Dots overlay (not for hand cards to keep them smaller)
+  if (!isHand) {
+    const key = (piece.t === 'chick' || piece.t === 'hen') ? `${piece.t}_p${piece.p}` : piece.t;
+    const dotPositions = DOTS_DEF[key] || DOTS_DEF[piece.t] || [];
+    const dotsEl = document.createElement('div');
+    dotsEl.className = 'dots';
+    dotPositions.forEach(pos => {
+      const d = document.createElement('div');
+      d.className = `dot ${pos}`;
+      dotsEl.appendChild(d);
+    });
+    card.appendChild(dotsEl);
+  }
+
+  return card;
+}
+
+function renderHands() {
+  renderHandArea('p-pieces', G.hands[1], 1);
+  renderHandArea('e-pieces', G.hands[2], 2);
+}
+
+function renderHandArea(elId, pieces, player) {
+  const el = document.getElementById(elId);
+  el.innerHTML = '';
+  if (!pieces.length) {
+    const empty = document.createElement('span');
+    empty.className = 'hand-empty';
+    empty.textContent = 'なし';
+    el.appendChild(empty);
+    return;
+  }
+  pieces.forEach((p, i) => {
+    const card = makePieceCard({...p, p: player}, true);
+    if (player === 1) {
+      const isSelHand = G.selected?.type === 'hand' && G.selected.idx === i;
+      if (isSelHand) card.classList.add('selected');
+      card.addEventListener('click', () => handleHandClick(i));
+    }
+    el.appendChild(card);
+  });
+}
+
+// ── WIN ──────────────────────────────────────────────────────────
+function showWin() {
+  G.won = true;
+  const isLastPuz = G.puzIdx >= PUZZLES[G.level].length - 1;
+  const subs = [
+    'すばらしい！💫', 'よくできました！🌟', 'かんぺき！✨', 'すごい！🎊'
+  ];
+  document.getElementById('win-sub').textContent =
+    subs[Math.floor(Math.random()*subs.length)];
+  document.getElementById('win-overlay').classList.add('show');
+  if (G.level === 2) updateStepDots(3);
+}
+
+function closeWin() {
+  document.getElementById('win-overlay').classList.remove('show');
+}
+
+function nextFromWin() {
+  closeWin();
+  const maxIdx = PUZZLES[G.level].length - 1;
+  if (G.puzIdx < maxIdx) {
+    G.puzIdx++;
+    loadPuzzle(G.level, G.puzIdx);
+  } else {
+    // Switch level if possible
+    if (G.level === 1) {
+      setLevel(2);
+    }
+    // else stay on same puzzle
+  }
+  updateNav();
+}
+
+// ── UI CONTROLS ──────────────────────────────────────────────────
+function setLevel(level) {
+  G.level = level;
+  G.puzIdx = 0;
+  document.getElementById('tab1').className = 'tab-btn' + (level===1?' active':'');
+  document.getElementById('tab2').className = 'tab-btn' + (level===2?' active':'');
+  loadPuzzle(level, 0);
+}
+
+function prevPuz() {
+  if (G.puzIdx > 0) { G.puzIdx--; loadPuzzle(G.level, G.puzIdx); }
+}
+
+function nextPuz() {
+  if (G.puzIdx < PUZZLES[G.level].length-1) { G.puzIdx++; loadPuzzle(G.level, G.puzIdx); }
+}
+
+function updateNav() {
+  document.getElementById('puz-title').textContent = PUZZLES[G.level][G.puzIdx].title;
+  document.getElementById('btn-prev').disabled = G.puzIdx === 0;
+  document.getElementById('btn-next').disabled = G.puzIdx >= PUZZLES[G.level].length-1;
+}
+
+function showHint() {
+  const puz = PUZZLES[G.level][G.puzIdx];
+  const step = Math.min(G.hintStep, puz.hints.length-1);
+  setMsg('💡 ' + puz.hints[step], 'hint');
+  // On 2nd hint, highlight the key piece
+  if (G.hintStep >= 1 && puz.hintPiece) {
+    G.hintHighlight = puz.hintPiece;
+    renderBoard();
+  }
+  if (G.hintStep < puz.hints.length-1) G.hintStep++;
+}
+
+function resetPuz() {
+  loadPuzzle(G.level, G.puzIdx);
+}
+
+function setMsg(text, cls='') {
+  const el = document.getElementById('msg');
+  el.textContent = text;
+  el.className = cls ? cls : '';
+}
+
+// ── INIT ────────────────────────────────────────────────────────
+loadPuzzle(1, 0);
+</script>
+</body>
+</html>
